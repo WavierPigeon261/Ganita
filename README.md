@@ -24,6 +24,11 @@ Ganita (गणित, "mathematics") is a free, open-source AI maths tutor for W
 side of your screen so your worksheet, PDF or browser stays in view, and walks you through problems step
 by step instead of just handing over answers. It's built to stay quick and light, even on an old 4 GB laptop.
 
+> **🔑 Bring your own key (BYOK).** Ganita doesn't run AI servers of its own. It connects you directly to
+> an AI provider you choose, using your own API key. That's what keeps it free, with no account, no
+> subscription and no middleman. A free Google Gemini key takes about a minute to get and is plenty for
+> everyday studying ([see Install](#install)).
+
 ## Features
 
 - **Docks beside your work.** Snaps to the left or right screen edge (other windows resize around it), or floats on top. Show or hide it with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
@@ -42,7 +47,7 @@ by step instead of just handing over answers. It's built to stay quick and light
 1. Download **[GanitaApp-win-Setup.exe](https://github.com/WavierPigeon261/Ganita/releases/latest/download/GanitaApp-win-Setup.exe)** and run it. It installs for your user only (no admin rights needed) and adds Start menu and desktop shortcuts.
    - Windows may show *"Windows protected your PC"* because the app isn't code-signed yet. Click **More info → Run anyway**. Every release is built from this source code by [GitHub Actions](.github/workflows/release.yml).
    - Windows 11 already includes the Microsoft Edge WebView2 Runtime. On Windows 10, Ganita links you to Microsoft's free download if it's missing.
-2. Get a free Google Gemini API key at <https://aistudio.google.com/apikey>.
+2. Bring your key: get a free Google Gemini API key at <https://aistudio.google.com/apikey> (sign in with a Google account and click **Create API key**). Keys from OpenRouter, Groq, OpenAI and other OpenAI-compatible services work too.
 3. Open **Settings → AI providers**, paste the key, press **Save**, then **Test connection**.
 
 Prefer no installer? Download `GanitaApp-win-Portable.zip` from the same release, unzip it anywhere and run `Ganita.exe`. It updates itself too.
