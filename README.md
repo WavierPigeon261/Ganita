@@ -31,6 +31,7 @@ by step instead of just handing over answers. It's built to stay quick and light
 
 ## Features
 
+- **Friendly first start.** A one-minute welcome tour and guided key setup, replayable from Settings.
 - **Docks beside your work.** Snaps to the left or right screen edge (other windows resize around it), or floats on top. Show or hide it with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 - **Three ways to learn.** *Tutor* gives guided hints, *Solve* gives a full worked solution with a check, and *Quiz* sets practice problems and marks your answers. A level setting (beginner to university) tunes every explanation.
 - **Beautiful maths.** Proper typesetting with KaTeX for `$…$`, `$$…$$`, `\(…\)` and `\[…\]`, rendered while the answer streams. Code blocks get a copy button.

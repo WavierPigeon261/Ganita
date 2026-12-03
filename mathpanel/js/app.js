@@ -10,7 +10,7 @@
   const TOPICS = ['Algebra', 'Calculus', 'Geometry', 'Trigonometry', 'Statistics', 'Probability', 'Number theory', 'Other'];
   const PAGE = 50;
   const DAY = 86400000;
-  const DEFAULT_SETTINGS = { name: '', level: 'school', theme: 'system', mode: 'tutor', dock: 'right', startup: false, aiGreetings: true, autoUpdate: true };
+  const DEFAULT_SETTINGS = { onboarded: false, name: '', level: 'school', theme: 'system', mode: 'tutor', dock: 'right', startup: false, aiGreetings: true, autoUpdate: true };
   const QUICK = [
     ['Explain simpler', 'Please explain that again more simply, with smaller steps.'],
     ['Show another method', 'Show me a different method to solve this.'],
@@ -742,6 +742,34 @@
     router.lastGood.v = lastGood;
     S.queue = Array.isArray(queue) ? queue : [];
   }
+  // ---------- first-run tour (loaded on demand) ----------
+  let tourScript = null;
+  function loadTour() {
+    if (G.onboarding) return Promise.resolve();
+    if (!tourScript) tourScript = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'js/onboarding.js';
+      sc.onload = resolve;
+      sc.onerror = () => { tourScript = null; reject(new Error('tour failed to load')); };
+      document.head.appendChild(sc);
+    });
+    return tourScript;
+  }
+  G.openTour = async (o) => {
+    try { await loadTour(); return G.onboarding.start(o || {}); }
+    catch (e) { console.warn(e); }
+  };
+  async function maybeOnboard() {
+    if (S.settings.onboarded) return;
+    // People updating from an older version already know Ganita: don't interrupt them.
+    if (S.chats.length || Object.values(S.keys).some(Boolean)) {
+      S.settings.onboarded = true;
+      kvSet('settings', S.settings);
+      return;
+    }
+    G.openTour({ firstRun: true });
+  }
+
   G.reloadConfig = async () => { await loadConfig(); applyTheme(); syncHeader(); };
   G.app = { checkUpdates: () => maybeCheckUpdates(true), send, newChat, openChat, loadChats, refreshModels, saveProviders, applyTheme, showWelcome, toast, kvSet, kvGet, call, router, S };
 
@@ -751,8 +779,9 @@
     await Promise.all([loadPools(), withTimeout(loadConfig(), 1500, null)]);
     applyTheme();
     renderThread();
-    loadChats();
+    await loadChats();
     $('input').focus();
+    maybeOnboard();
     const setPanel = d => { document.documentElement.classList.toggle('floating', !!(d && d.floating)); document.body.classList.toggle('floating', !!(d && d.floating)); };
     if (host.desktop) host.on('panel', setPanel);
     if (host.desktop) host.on('shown', () => { if (!S.chat) showWelcome(); $('input').focus(); processQueue(); });

@@ -10,7 +10,7 @@
     <RootNamespace>Ganita</RootNamespace>
     <Product>Ganita</Product>
     <Description>Ganita – Your AI maths tutor</Description>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

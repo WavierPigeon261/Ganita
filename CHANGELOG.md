@@ -2,6 +2,18 @@
 
 All notable changes to Ganita are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.1.0] – 2026-12-03
+
+### Added
+- **Welcome tour for new users.** The first time Ganita opens, a short tour shows how to open it, ask
+  questions (including photos of problems), use the Tutor / Solve / Quiz modes, and find old chats.
+  Skip it any time, or replay it later from **Settings → Help → Show the Ganita tour**.
+- **Guided API key setup.** After the tour, Ganita explains bring-your-own-key, links to Google AI Studio,
+  and checks that your free Gemini key works before you start. You can also choose another provider or
+  add a key later.
+- **"About you" step.** Optionally tell Ganita your first name and maths level, so greetings and
+  explanations fit you from the very first question.
+
 ## [1.0.1] – 2026-12-03
 
 ### Fixed
@@ -33,5 +45,6 @@ First public release.
 - DPAPI-encrypted API keys, no telemetry.
 - Automatic updates from GitHub Releases (Velopack).
 
+[1.1.0]: https://github.com/WavierPigeon261/Ganita/releases/tag/v1.1.0
 [1.0.1]: https://github.com/WavierPigeon261/Ganita/releases/tag/v1.0.1
 [1.0.0]: https://github.com/WavierPigeon261/Ganita/releases/tag/v1.0.0

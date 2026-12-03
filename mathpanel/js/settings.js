@@ -41,6 +41,8 @@
         '<label class="field">Position<select id="sDock"><option value="right">Docked right</option><option value="left">Docked left</option><option value="float">Floating, always on top</option></select><small>Show/hide anytime with Ctrl+Alt+M.</small></label>' +
         '<label class="field inline">Start with Windows<input type="checkbox" class="switch" id="sStartup"' + (st.startup ? ' checked' : '') + '></label>' : '') +
       '<label class="field inline">Fresh AI greetings once a day<input type="checkbox" class="switch" id="sAiG"' + (st.aiGreetings ? ' checked' : '') + '></label>' +
+      '<h3>Help</h3>' +
+      '<div class="upd-row"><span class="hint">New to Ganita, or want a refresher? A one-minute walk-through of everything it can do.</span><button class="btn" data-k="tour">Show the Ganita tour</button></div>' +
       '<h3 id="providersH">AI providers</h3>' +
       '<p class="hint">Ganita tries Gemini first, then your backup providers, and switches automatically when one is busy or out of quota. ' +
       (host.desktop ? 'Keys are encrypted with Windows DPAPI and never leave this PC except to the provider.' : 'Web version: keys are kept in this browser\'s local storage.') +
@@ -133,6 +135,7 @@
     if (!b || b.tagName === 'INPUT') return;
     const k = b.dataset.k;
     if (k === 'close') { dlg.close(); return; }
+    if (k === 'tour') { dlg.close(); G.openTour && G.openTour({ firstRun: false }); return; }
     if (k === 'updbtn') {
       if (S.update && S.update.state === 'ready') A.call('updateApply', {});
       else A.checkUpdates();
