@@ -41,6 +41,28 @@ by step instead of just handing over answers. It's built to stay quick and light
 - **Light and dark** themes that follow Windows, a fresh greeting each time, and keyboard shortcuts throughout.
 - **Updates itself** from GitHub Releases, downloading only what changed.
 - **Private.** No accounts, no telemetry. API keys are encrypted with Windows DPAPI.
+- **Featherweight.** About 45 MB for Ganita itself, and just ~13 MB while it waits in the tray ([numbers below](#-lightweight-by-design)).
+
+## ⚡ Lightweight by design
+
+Ganita was built for an old Intel i3 laptop with 4 GB of RAM, so every part of it is tuned to stay out of
+your computer's way. Measured with [`tools/measure-ram.ps1`](tools/measure-ram.ps1) on Windows 11:
+
+| | Memory / size |
+|---|---|
+| Ganita app process, open and idle | **~45 MB** |
+| Hidden in the tray (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>) | **~13 MB** in RAM |
+| Everything, including the Edge WebView2 display engine | ~140 MB |
+| Installer download | 62 MB |
+| A typical update | under 1 MB (only the changes are downloaded) |
+
+How it stays small:
+
+- **No Electron.** A native .NET 8 window hosts Windows' own WebView2 engine, so there's no bundled Chromium.
+- **Sleeps when hidden.** The display engine is suspended and memory is handed back to Windows while Ganita sits in the tray.
+- **Cheap rendering.** Streaming text is batched once per frame, only the newest message is redrawn, and maths is typeset once, when each equation is complete.
+- **No heavy effects.** No blur, no big shadows, and animation only with GPU-friendly opacity and transforms.
+- **Background work stays in the background.** Model lists, greetings and update checks never delay startup or your typing.
 
 ## Install
 
@@ -192,6 +214,11 @@ Windows DPAPI · [Velopack](https://velopack.io) for installs and updates.
 Bug reports and ideas are welcome in [Issues](https://github.com/WavierPigeon261/Ganita/issues). For code
 changes, please open a pull request and make sure `node --test tests/js/*.test.js` passes. Ganita targets
 low-end hardware, so keep memory and CPU use in mind (no heavy animation, no blur, transforms and opacity only).
+
+## ⭐ Support Ganita
+
+If Ganita helps you (or someone you know) get unstuck on a maths problem, please **star this repository**.
+It's free, and it helps other students discover Ganita.
 
 ## License
 
