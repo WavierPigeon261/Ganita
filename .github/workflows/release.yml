@@ -56,7 +56,7 @@ jobs:
             $v = $env:IN_VERSION.Trim().TrimStart('v')
             if ($env:IN_PUBLISH -eq 'true') { $publish = 'true' }
           } else {
-            $v = "0.0.0-ci.${{ github.run_number }}"
+            $v = "0.0.1-ci.${{ github.run_number }}"
           }
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Version '$v' is not like 1.2.3" }
           "version=$v" >> $env:GITHUB_OUTPUT

@@ -91,7 +91,7 @@ internal sealed class Updater
     public bool ApplyAndRestart(Action beforeExit)
     {
         if (_mgr == null || _state != "ready") return false;
-        var asset = (VelopackAsset?)_pending ?? _mgr.UpdatePendingRestart;
+        var asset = _pending?.TargetFullRelease ?? _mgr.UpdatePendingRestart;
         if (asset == null) return false;
         beforeExit();
         _mgr.ApplyUpdatesAndRestart(asset);
@@ -104,7 +104,7 @@ internal sealed class Updater
         try
         {
             if (_mgr == null || _state != "ready") return;
-            var asset = (VelopackAsset?)_pending ?? _mgr.UpdatePendingRestart;
+            var asset = _pending?.TargetFullRelease ?? _mgr.UpdatePendingRestart;
             if (asset != null) _mgr.WaitExitThenApplyUpdates(asset, silent: true, restart: false);
         }
         catch (Exception ex) { Log.Error("Updater.onExit", ex); }
