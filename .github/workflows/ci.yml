@@ -1,0 +1,25 @@
+# Checks every push and pull request: JS unit tests + a build of the Windows app.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unit tests (failover + greetings)
+        run: node --test tests/js/failover.test.js tests/js/greetings.test.js
+      - name: Build
+        run: dotnet build src/Ganita/Ganita.csproj -c Debug -nologo
