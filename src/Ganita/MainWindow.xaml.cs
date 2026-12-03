@@ -70,30 +70,71 @@ public partial class MainWindow : Window
         if (!hidden) ShowPanel();
     }
 
+    // _wantVisible is the single source of truth for "should the panel be on screen". Docking calls into the
+    // shell (SHAppBarMessage), and while they wait Windows can deliver other messages to us (tray clicks,
+    // hotkeys). Without this, a show interrupted by a hide left the window visible to Windows but hidden to
+    // WPF, so it was never painted: the black panel of v1.0.0.
+    private bool _wantVisible, _inTransition;
+    private Action? _queuedVisibility;
+
     internal void ShowPanel()
     {
-        _trimCts?.Cancel();
-        if (!IsVisible) Show();
-        Web.Visibility = Visibility.Visible;
-        ApplyMode();
-        Activate();
-        if (!_webReady) _ = InitWebAsync();
-        else
+        if (_quitting) return;
+        if (_inTransition) { _queuedVisibility = ShowPanel; return; }
+        _inTransition = true;
+        try
         {
-            try { Web.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
-            Post("shown", null);
-            Web.Focus();
+            _wantVisible = true;
+            _trimCts?.Cancel();
+            if (!IsVisible) Show();
+            Web.Visibility = Visibility.Visible;
+            ApplyMode();
+            if (!_wantVisible) return;
+            Activate();
+            if (!_webReady) _ = InitWebAsync();
+            else
+            {
+                try { Web.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
+                Post("shown", null);
+                Web.Focus();
+            }
         }
+        finally { EndTransition(); }
     }
 
     internal void HidePanel()
     {
-        _appBar?.Unregister();   // give the screen space back while hidden
-        Hide();
-        ScheduleTrim();
+        if (_inTransition) { _queuedVisibility = HidePanel; return; }
+        _inTransition = true;
+        try
+        {
+            _wantVisible = false;
+            _appBar?.Unregister();   // give the screen space back while hidden
+            Hide();
+            ScheduleTrim();
+        }
+        finally { EndTransition(); }
     }
 
-    private void TogglePanel() { if (IsVisible) HidePanel(); else ShowPanel(); }
+    /// <summary>Run a show/hide that arrived while another one was in progress, once it has finished.</summary>
+    private void EndTransition()
+    {
+        _inTransition = false;
+        var next = _queuedVisibility;
+        _queuedVisibility = null;
+        if (next != null) Dispatcher.BeginInvoke(next, System.Windows.Threading.DispatcherPriority.Normal);
+    }
+
+    // One user action = one toggle: ignore repeats that arrive within 400 ms (tray icons can report a single
+    // click more than once, and key auto-repeat can fire the hotkey twice).
+    private long _lastToggle;
+    private void TogglePanel()
+    {
+        long now = Environment.TickCount64;
+        if (now - _lastToggle < 400) return;
+        _lastToggle = now;
+        if (_wantVisible) HidePanel(); else ShowPanel();
+    }
 
     internal void Quit()
     {
@@ -154,6 +195,9 @@ public partial class MainWindow : Window
         Post("panel", new JsonObject { ["floating"] = Floating, ["side"] = Floating ? null : _state.Mode });
     }
 
+    /// <summary>For work queued earlier: only re-dock if the panel is still meant to be on screen.</summary>
+    private void ApplyModeIfShown() { if (_wantVisible && !_inTransition && !_quitting) ApplyMode(); }
+
     private static bool OnSomeScreen(double l, double t, double w, double h)
     {
         var vs = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
@@ -174,7 +218,7 @@ public partial class MainWindow : Window
         _state.Mode = mode;
         _state.LastSide = _lastSide;
         _state.Save();
-        if (IsVisible) ApplyMode();
+        if (_wantVisible) ApplyMode();
     }
 
     private void SaveDockWidth()
@@ -194,16 +238,19 @@ public partial class MainWindow : Window
     {
         if (_appBar != null && msg == (int)_appBar.CallbackMessage)
         {
-            if (_appBar.HandleCallback(wParam, lParam, full => Topmost = !full) && !Floating && IsVisible)
-                Dispatcher.BeginInvoke(() => _appBar.Redock());
+            if (_appBar.HandleCallback(wParam, lParam, full => Topmost = !full) && !Floating && _wantVisible)
+                Dispatcher.BeginInvoke(() => { if (_wantVisible && !_inTransition) _appBar.Redock(); });
             handled = true;
             return IntPtr.Zero;
         }
         if (_tray != null && msg == (int)_tray.CallbackMessage)
         {
             int ev = (int)(lParam.ToInt64() & 0xFFFF);
-            if (ev == WM_LBUTTONUP || ev == NIN_SELECT || ev == NIN_KEYSELECT) TogglePanel();
-            else if (ev == WM_CONTEXTMENU || ev == WM_RBUTTONUP) ShowTrayMenu();
+            // NOTIFYICON_VERSION_4: a left click arrives as WM_LBUTTONUP *and* NIN_SELECT, a right click as
+            // WM_RBUTTONUP *and* WM_CONTEXTMENU. React to one of each only (v1.0.0 toggled twice / opened
+            // the menu twice). Dispatch later so we never show/hide inside the shell's notification call.
+            if (ev == NIN_SELECT || ev == NIN_KEYSELECT) Dispatcher.BeginInvoke(TogglePanel);
+            else if (ev == WM_CONTEXTMENU) Dispatcher.BeginInvoke(ShowTrayMenu);
             handled = true;
             return IntPtr.Zero;
         }
@@ -212,13 +259,20 @@ public partial class MainWindow : Window
             // Explorer restarted: re-add the tray icon and re-reserve the edge.
             _tray.Add();
             _appBar?.Unregister();
-            if (IsVisible && !Floating) Dispatcher.BeginInvoke(ApplyMode);
+            if (_wantVisible && !Floating) Dispatcher.BeginInvoke(ApplyModeIfShown);
             return IntPtr.Zero;
         }
         switch (msg)
         {
             case WM_HOTKEY when wParam.ToInt32() == HotkeyId:
                 TogglePanel(); handled = true; break;
+            case WM_WINDOWPOSCHANGING when !_wantVisible:
+            {
+                // Never let anything make the window visible while Ganita considers it hidden.
+                var wph = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+                if ((wph.flags & SWP_SHOWWINDOW) != 0) { wph.flags &= ~SWP_SHOWWINDOW; Marshal.StructureToPtr(wph, lParam, false); }
+                break;
+            }
             case WM_WINDOWPOSCHANGING when !Floating && _appBar is { Registered: true } && !_inSizeMove:
             {
                 // Windows tries to push windows out of the reserved strip when the work area changes;
@@ -240,12 +294,12 @@ public partial class MainWindow : Window
             case WM_EXITSIZEMOVE:
                 _inSizeMove = false;
                 if (Floating) { SaveFloatRect(); _state.Monitor = MonitorInfo(MonitorFromWindow(_hwnd, MONITOR_DEFAULTTONEAREST)).szDevice; }
-                else { SaveDockWidth(); Dispatcher.BeginInvoke(ApplyMode); }
+                else { SaveDockWidth(); Dispatcher.BeginInvoke(ApplyModeIfShown); }
                 _state.Save();
                 break;
             case WM_DPICHANGED:
             case WM_DISPLAYCHANGE:
-                if (!Floating && IsVisible) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, ApplyMode);
+                if (!Floating && _wantVisible) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, ApplyModeIfShown);
                 break;
             case WM_QUERYENDSESSION:
             case WM_ENDSESSION:
@@ -259,7 +313,7 @@ public partial class MainWindow : Window
         const int Show_ = 1, Dock = 2, DockLeft = 3, Float = 4, Settings = 5, Startup = 6, Quit_ = 9;
         int cmd = TrayIcon.ShowMenu(_hwnd, new (int, string?, bool)[]
         {
-            (Show_, IsVisible ? "Hide Ganita\tCtrl+Alt+M" : "Show Ganita\tCtrl+Alt+M", false),
+            (Show_, _wantVisible ? "Hide Ganita\tCtrl+Alt+M" : "Show Ganita\tCtrl+Alt+M", false),
             (0, null, false),
             (Dock, "Dock right", _state.Mode == "right"),
             (DockLeft, "Dock left", _state.Mode == "left"),
@@ -307,7 +361,7 @@ public partial class MainWindow : Window
         var cts = _trimCts = new CancellationTokenSource();
         _ = Task.Delay(8000, cts.Token).ContinueWith(async t =>
         {
-            if (t.IsCanceled || IsVisible) return;
+            if (t.IsCanceled || _wantVisible) return;
             try
             {
                 if (_webReady && !_uiBusy && (_ai?.ActiveCount ?? 0) == 0)

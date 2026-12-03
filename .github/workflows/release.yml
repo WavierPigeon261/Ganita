@@ -85,11 +85,30 @@ jobs:
         continue-on-error: true   # the very first release has nothing to download
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o releases
 
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          # Take the "## [x.y.z]" section of CHANGELOG.md (up to the next "## [") as this release's notes.
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $start = [array]::FindIndex([string[]]$lines, [Predicate[string]]{ param($l) $l -match "^## \[$([regex]::Escape($env:VERSION))\]" })
+          $notes = @()
+          if ($start -ge 0) {
+            for ($i = $start + 1; $i -lt $lines.Count -and $lines[$i] -notmatch '^## \['; $i++) { $notes += $lines[$i] }
+            while ($notes.Count -and $notes[-1].Trim() -eq '') { $notes = $notes[0..($notes.Count - 2)] }
+          }
+          if (-not ($notes -join '').Trim()) { $notes = @("See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).") }
+          $notes += '', '---', '**Install:** download `GanitaApp-win-Setup.exe` below. Already installed? Ganita updates itself automatically.'
+          $notes -join "`n" | Set-Content release-notes.md -Encoding utf8
+          Get-Content release-notes.md
+
       - name: Pack installer and update packages
         run: >
           vpk pack --packId GanitaApp --packVersion ${{ steps.ver.outputs.version }}
           --packDir build/publish --mainExe Ganita.exe --packTitle Ganita --packAuthors "Sourabh Shet"
-          --icon src/Ganita/Assets/app.ico --shortcuts Desktop,StartMenuRoot --outputDir releases
+          --icon src/Ganita/Assets/app.ico --shortcuts Desktop,StartMenuRoot --releaseNotes release-notes.md
+          --outputDir releases
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -106,3 +125,9 @@ jobs:
           vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
           --outputDir releases --publish --merge --releaseName "Ganita v${{ steps.ver.outputs.version }}"
           --tag v${{ steps.ver.outputs.version }} --targetCommitish ${{ github.sha }}
+
+      - name: Put the changelog on the release page
+        if: steps.ver.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit v${{ steps.ver.outputs.version }} --repo ${{ github.repository }} --notes-file release-notes.md

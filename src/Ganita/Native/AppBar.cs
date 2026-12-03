@@ -63,7 +63,7 @@ internal sealed class AppBar
         if (edge == ABE_LEFT) abd.rc.Right = abd.rc.Left + widthPx; else abd.rc.Left = abd.rc.Right - widthPx;
         SHAppBarMessage(ABM_SETPOS, ref abd);
         Granted = abd.rc;
-        SetWindowPos(_hwnd, HWND_TOPMOST, abd.rc.Left, abd.rc.Top, abd.rc.Width, abd.rc.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(_hwnd, HWND_TOPMOST, abd.rc.Left, abd.rc.Top, abd.rc.Width, abd.rc.Height, SWP_NOACTIVATE); // visibility is owned by the window, never by docking
         return abd.rc;
     }
 

@@ -7,3 +7,8 @@ releases/
 build/
 DESIGN.md
 .claude/
+
+# screen recordings for bug reports
+*.mp4
+*.mkv
+*.webm
