@@ -8,7 +8,7 @@
 
 [![Build & Release](https://github.com/WavierPigeon261/Ganita/actions/workflows/release.yml/badge.svg)](https://github.com/WavierPigeon261/Ganita/actions/workflows/release.yml)
 [![CI](https://github.com/WavierPigeon261/Ganita/actions/workflows/ci.yml/badge.svg)](https://github.com/WavierPigeon261/Ganita/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/WavierPigeon261/Ganita?label=download)](https://github.com/WavierPigeon261/Ganita/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/WavierPigeon261/Ganita?label=download&color=f2a93b&logo=windows&logoColor=white)](https://github.com/WavierPigeon261/Ganita/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2a93b.svg)](LICENSE)
 
 [**Download for Windows**](https://github.com/WavierPigeon261/Ganita/releases/latest/download/GanitaApp-win-Setup.exe) ·
@@ -148,20 +148,11 @@ powershell -ExecutionPolicy Bypass -File tools\measure-ram.ps1
 `node tools/serve.js` and open <http://127.0.0.1:5173>. It uses the same failover module, but keeps chats
 and keys in the browser's localStorage, so it's meant for development rather than shared computers.
 
-## Releasing
+### How releases are built
 
-Releases are built on GitHub's servers by [`.github/workflows/release.yml`](.github/workflows/release.yml):
-
-```powershell
-git tag v1.2.0
-git push origin v1.2.0
-```
-
-The workflow runs the tests, builds the self-contained app, packs it with [Velopack](https://velopack.io),
-and publishes a GitHub Release with `GanitaApp-win-Setup.exe`, a portable zip, and full + delta update
-packages. Installed copies of Ganita pick the new version up automatically. You can also start it from
-**Actions → Build & Release → Run workflow**: give a version and tick *publish*, or leave both empty for a
-test build whose installer is attached to the run as an artifact.
+Every release is built from this repository on GitHub's servers by the
+[Build & Release workflow](.github/workflows/release.yml), which runs the tests and packages the app with
+[Velopack](https://velopack.io). Installed copies of Ganita update themselves from those releases.
 
 ## Project layout
 
